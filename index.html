@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ACKO Shield</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        base: { DEFAULT:'#0B0F1A', 2:'#111827', 3:'#1A2233', 4:'#232D3F' },
+        t: { 1:'#FFFFFF', 2:'#9CA3AF', 3:'#6B7280', 4:'#4B5563' },
+        v: { DEFAULT:'#7C5CFF', dim:'rgba(124,92,255,.08)', glow:'rgba(124,92,255,.15)', soft:'#A78BFA' },
+        ok: { DEFAULT:'#22C55E', dim:'rgba(34,197,94,.1)' },
+        warn: { DEFAULT:'#F59E0B', dim:'rgba(245,158,11,.1)' },
+      },
+      fontFamily: { sans: ['Inter','system-ui','sans-serif'] },
+      borderRadius: { card: '18px', btn: '14px', pill: '100px' },
+      boxShadow: {
+        card: '0 1px 2px rgba(0,0,0,.2), 0 4px 16px rgba(0,0,0,.15)',
+        glow: '0 0 30px rgba(124,92,255,.18), 0 0 60px rgba(124,92,255,.06), 0 8px 24px rgba(0,0,0,.25)',
+        signal: '0 0 24px rgba(124,92,255,.08), 0 4px 20px rgba(0,0,0,.2)',
+        soft: '0 1px 3px rgba(0,0,0,.12)',
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  html { background: #0B0F1A; }
+  body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+  .fade-in { opacity: 0; transform: translateY(12px);
+    animation: fadeIn .5s cubic-bezier(.22,1,.36,1) forwards; }
+  @keyframes fadeIn { to { opacity:1; transform:none } }
+  .d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}
+  .d4{animation-delay:.2s}.d5{animation-delay:.25s}.d6{animation-delay:.3s}.d7{animation-delay:.35s}
+
+  .tap { transition: transform .12s ease, opacity .12s ease; cursor: pointer; }
+  .tap:active { transform: scale(.975); opacity: .85; }
+
+  .zone-body { max-height:0; overflow:hidden; transition: max-height .4s cubic-bezier(.22,1,.36,1), padding .3s ease; padding-top:0; padding-bottom:0; }
+  .zone-body.open { max-height:600px; padding-top:16px; padding-bottom:4px; }
+
+  .doc-list { max-height:0; overflow:hidden; transition: max-height .4s cubic-bezier(.22,1,.36,1); }
+  .doc-list.open { max-height:500px; }
+
+  .chev { transition: transform .3s cubic-bezier(.22,1,.36,1); }
+  .chev.open { transform: rotate(180deg); }
+
+  .sos-ring { animation: sosPulse 3s ease-in-out infinite; }
+  @keyframes sosPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(124,92,255,.2); }
+    50% { box-shadow: 0 0 0 8px rgba(124,92,255,0); }
+  }
+
+  ::-webkit-scrollbar { display: none; }
+
+  /* SOS Sheet */
+  .sos-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.65); backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s ease;
+  }
+  .sos-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .sos-sheet {
+    position: fixed; bottom: 0; left: 50%; z-index: 210;
+    transform: translateX(-50%) translateY(100%);
+    width: 100%; max-width: 430px;
+    transition: transform .4s cubic-bezier(.22,1,.36,1);
+  }
+  .sos-sheet.open { transform: translateX(-50%) translateY(0); }
+
+  .sos-action-btn {
+    transition: transform .12s ease, background .15s ease;
+    cursor: pointer;
+  }
+  .sos-action-btn:active { transform: scale(.96); }
+
+  @keyframes sosBreathe {
+    0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.25); }
+    50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+  }
+  .sos-breathe { animation: sosBreathe 2s ease-in-out infinite; }
+
+  .sos-item-enter { opacity: 0; transform: translateY(16px); }
+  .sos-sheet.open .sos-item-enter {
+    animation: fadeIn .4s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  .sos-sheet.open .si1{animation-delay:.06s} .sos-sheet.open .si2{animation-delay:.1s}
+  .sos-sheet.open .si3{animation-delay:.14s} .sos-sheet.open .si4{animation-delay:.18s}
+  .sos-sheet.open .si5{animation-delay:.22s} .sos-sheet.open .si6{animation-delay:.26s}
+  .sos-sheet.open .si7{animation-delay:.30s}
+</style>
+</head>
+<body class="bg-base text-t-1 overflow-x-hidden">
+
+<div class="max-w-[430px] mx-auto min-h-screen pb-24 relative">
+
+  <!-- ============================================
+       1 · HEADER
+       ============================================ -->
+  <header class="fade-in sticky top-0 z-50 px-5 pt-[14px] pb-3 flex items-center justify-between"
+          style="background:linear-gradient(180deg,#0B0F1A 70%,transparent)">
+    <!-- Avatar -->
+    <div class="tap w-10 h-10 rounded-full bg-base-3 border border-white/[.06] flex items-center justify-center text-[13px] font-semibold text-t-2 shrink-0">
+      VK
+    </div>
+    <!-- Title -->
+    <div class="text-center">
+      <div class="text-[10px] font-semibold tracking-[.14em] uppercase text-t-4">ACKO</div>
+      <div class="text-[17px] font-bold tracking-tight text-t-1 -mt-[1px]">ACKO Shield</div>
+    </div>
+    <!-- Bell -->
+    <div class="tap w-10 h-10 rounded-full bg-base-3 border border-white/[.06] flex items-center justify-center relative shrink-0">
+      <svg width="19" height="19" fill="none" stroke="#9CA3AF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span class="absolute top-[10px] right-[10px] w-[7px] h-[7px] rounded-full bg-v border-[2.5px] border-base"></span>
+    </div>
+  </header>
+
+
+  <!-- ============================================
+       2 · SHIELD STATUS HERO
+       ============================================ -->
+  <section class="fade-in d1 px-5 mt-2">
+    <div class="relative rounded-card p-5 shadow-glow overflow-hidden border border-white/[.06]"
+         style="background:linear-gradient(145deg, #1A1440 0%, #1E1B3A 35%, #1A2233 100%)">
+      <!-- Ambient glows -->
+      <div class="absolute -top-16 -right-12 w-56 h-56 rounded-full blur-3xl pointer-events-none" style="background:radial-gradient(circle, rgba(124,92,255,.14), transparent 65%)"></div>
+      <div class="absolute -bottom-20 -left-16 w-40 h-40 rounded-full blur-3xl pointer-events-none" style="background:radial-gradient(circle, rgba(96,165,250,.06), transparent 65%)"></div>
+
+      <div class="flex items-start justify-between relative z-10">
+        <div class="flex-1">
+          <p class="text-[10px] font-semibold tracking-[.1em] uppercase text-v/80 mb-2">Protection Status</p>
+          <h1 class="text-[20px] font-bold tracking-tight leading-tight" id="heroTitle">All systems active</h1>
+        </div>
+        <!-- SOS -->
+        <button onclick="openSOS()" class="tap sos-ring shrink-0 ml-4 w-[46px] h-[46px] rounded-full border-[1.5px] border-v/30 bg-v/[.1] flex items-center justify-center">
+          <span class="text-[10px] font-bold text-v tracking-wide">SOS</span>
+        </button>
+      </div>
+
+      <!-- Status chips -->
+      <div class="flex flex-wrap gap-2 mt-5 relative z-10">
+        <div class="flex items-center gap-[6px] px-3 py-[6px] bg-white/[.06] rounded-pill backdrop-blur-sm">
+          <span class="w-[7px] h-[7px] rounded-full bg-ok" id="crashDot"></span>
+          <span class="text-[11px] font-medium text-t-2" id="crashText">Crash Detection ON</span>
+        </div>
+        <div class="flex items-center gap-[6px] px-3 py-[6px] bg-white/[.06] rounded-pill backdrop-blur-sm">
+          <span class="w-[7px] h-[7px] rounded-full bg-ok"></span>
+          <span class="text-[11px] font-medium text-t-2">Health access ready</span>
+        </div>
+        <div class="flex items-center gap-[6px] px-3 py-[6px] bg-white/[.06] rounded-pill backdrop-blur-sm">
+          <span class="w-[7px] h-[7px] rounded-full bg-ok"></span>
+          <span class="text-[11px] font-medium text-t-2">Vehicle protected</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ============================================
+       3 · TODAY'S SIGNAL
+       ============================================ -->
+  <section class="fade-in d2 px-5 mt-4">
+    <div class="relative rounded-card p-5 shadow-signal overflow-hidden border border-white/[.05]"
+         style="background:linear-gradient(150deg, #17202E 0%, #1A2233 50%, #182030 100%)">
+      <!-- Subtle warm glow -->
+      <div class="absolute -top-12 -left-10 w-36 h-36 rounded-full blur-3xl pointer-events-none" style="background:radial-gradient(circle, rgba(245,158,11,.06), transparent 65%)"></div>
+
+      <div class="relative z-10">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-6 h-6 rounded-full bg-warn/[.12] flex items-center justify-center">
+            <svg width="12" height="12" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+          </div>
+          <p class="text-[10px] font-semibold tracking-[.1em] uppercase text-warn/70">Today's Signal</p>
+        </div>
+        <h2 class="text-[15px] font-bold leading-snug mb-[6px]" id="sigTitle">Traffic heavier than usual on ORR</h2>
+        <p class="text-[13px] text-t-3 leading-relaxed mb-4" id="sigDesc">Accident claims rise 18% on high-congestion days. Consider alternate routes.</p>
+        <button class="tap inline-flex items-center gap-2 px-4 py-[10px] bg-white/[.06] hover:bg-white/[.1] rounded-btn text-[13px] font-semibold text-t-1 transition-colors" id="sigCta">
+          Check route risk
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ============================================
+       4 · PROTECTION ZONES
+       ============================================ -->
+  <div class="px-5 mt-8 mb-4">
+    <h3 class="text-[16px] font-bold tracking-tight fade-in d3">Protection Zones</h3>
+  </div>
+
+  <!-- 4A · MOBILITY -->
+  <section class="fade-in d3 px-5">
+    <div class="bg-base-3 rounded-card shadow-card overflow-hidden">
+      <button class="tap w-full flex items-center justify-between p-5" onclick="toggleZone('mob')">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-[12px] bg-ok/10 flex items-center justify-center shrink-0">
+            <svg width="20" height="20" fill="none" stroke="#22C55E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 17h14M7 11l1.5-4.5A1 1 0 019.45 6h5.1a1 1 0 01.95.68L17 11"/><path d="M5 17a2 2 0 01-2-2v-2a1 1 0 011-1h16a1 1 0 011 1v2a2 2 0 01-2 2"/><circle cx="7.5" cy="14.5" r="1"/><circle cx="16.5" cy="14.5" r="1"/></svg>
+          </div>
+          <div class="text-left">
+            <p class="text-[14px] font-semibold">Mobility</p>
+            <p class="text-[11.5px] text-t-3 mt-[2px]">All active · Service in 12d</p>
+          </div>
+        </div>
+        <svg class="chev" id="mobChev" width="18" height="18" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="border-t border-white/[.04]"></div>
+      <div class="zone-body px-5" id="mobBody">
+        <div class="space-y-0">
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Motor Insurance</span>
+            <span class="text-[12px] font-semibold text-ok">Active till Mar '27</span>
+          </div>
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Service Status</span>
+            <span class="text-[12px] font-semibold text-warn">Due in 12 days</span>
+          </div>
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Challan Status</span>
+            <span class="text-[12px] font-semibold text-ok">No pending</span>
+          </div>
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">FASTag Balance</span>
+            <span class="text-[12px] font-semibold text-t-1">₹842</span>
+          </div>
+          <div class="flex items-center justify-between py-3">
+            <span class="text-[12.5px] text-t-2">Roadside Assist</span>
+            <span class="text-[12px] font-semibold text-ok">24/7 Available</span>
+          </div>
+        </div>
+        <div class="mt-3 px-3 py-[10px] bg-white/[.03] rounded-[10px] text-[11.5px] text-t-3 leading-relaxed">
+          FASTag balance healthy. Next toll on usual route: ₹85.
+        </div>
+        <button class="tap mt-3 text-[12px] font-semibold text-v">View Mobility Details →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4B · HEALTH -->
+  <section class="fade-in d4 px-5 mt-3">
+    <div class="bg-base-3 rounded-card shadow-card overflow-hidden">
+      <button class="tap w-full flex items-center justify-between p-5" onclick="toggleZone('hlt')">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-[12px] bg-v/10 flex items-center justify-center shrink-0">
+            <svg width="20" height="20" fill="none" stroke="#7C5CFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          </div>
+          <div class="text-left">
+            <p class="text-[14px] font-semibold">Health</p>
+            <p class="text-[11.5px] text-t-3 mt-[2px]">Active · 4 hospitals nearby</p>
+          </div>
+        </div>
+        <svg class="chev" id="hltChev" width="18" height="18" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="border-t border-white/[.04]"></div>
+      <div class="zone-body px-5" id="hltBody">
+        <div class="space-y-0">
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Health Coverage</span>
+            <span class="text-[12px] font-semibold text-ok">₹5L Active</span>
+          </div>
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Spring Doctor</span>
+            <span class="text-[12px] font-semibold text-ok">Available now</span>
+          </div>
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Cashless Hospitals</span>
+            <span class="text-[12px] font-semibold text-t-1">4 nearby</span>
+          </div>
+          <div class="flex items-center justify-between py-3">
+            <span class="text-[12.5px] text-t-2">Health Card</span>
+            <span class="text-[12px] font-semibold text-warn">Not uploaded</span>
+          </div>
+        </div>
+        <div class="mt-3 px-3 py-[10px] bg-white/[.03] rounded-[10px] text-[11.5px] text-t-3 leading-relaxed">
+          Upload health card for instant cashless admission at network hospitals.
+        </div>
+        <button class="tap mt-3 text-[12px] font-semibold text-v">View Health Details →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4C · FAMILY & FUTURE -->
+  <section class="fade-in d5 px-5 mt-3">
+    <div class="bg-base-3 rounded-card shadow-card overflow-hidden">
+      <button class="tap w-full flex items-center justify-between p-5" onclick="toggleZone('fam')">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-[12px] bg-warn/10 flex items-center justify-center shrink-0">
+            <svg width="20" height="20" fill="none" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+          </div>
+          <div class="text-left">
+            <p class="text-[14px] font-semibold">Family & Future</p>
+            <p class="text-[11.5px] text-t-3 mt-[2px]">Life active · Travel incomplete</p>
+          </div>
+        </div>
+        <svg class="chev" id="famChev" width="18" height="18" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="border-t border-white/[.04]"></div>
+      <div class="zone-body px-5" id="famBody">
+        <div class="space-y-0">
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Life Cover</span>
+            <span class="text-[12px] font-semibold text-ok">₹1Cr Active</span>
+          </div>
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Nominee Status</span>
+            <span class="text-[12px] font-semibold text-ok">2 set</span>
+          </div>
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <span class="text-[12.5px] text-t-2">Travel Readiness</span>
+            <span class="text-[12px] font-semibold text-warn">No trip saved</span>
+          </div>
+          <div class="flex items-center justify-between py-3">
+            <span class="text-[12.5px] text-t-2">Key Documents</span>
+            <span class="text-[12px] font-semibold text-warn">1 expiring</span>
+          </div>
+        </div>
+        <div class="mt-3 px-3 py-[10px] bg-white/[.03] rounded-[10px] text-[11.5px] text-t-3 leading-relaxed">
+          DL expires Nov 2026. Start renewal 60 days before to avoid coverage gaps.
+        </div>
+        <button class="tap mt-3 text-[12px] font-semibold text-v">View Family Details →</button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ============================================
+       5 · QUICK ACTIONS
+       ============================================ -->
+  <div class="px-5 mt-8 mb-4">
+    <h3 class="text-[16px] font-bold tracking-tight fade-in d6">Quick Actions</h3>
+  </div>
+  <section class="fade-in d6 px-5">
+    <div class="grid grid-cols-2 gap-3">
+      <button class="tap bg-base-3 rounded-card p-4 flex items-start gap-3 shadow-soft text-left">
+        <div class="w-10 h-10 rounded-[12px] bg-v/[.08] flex items-center justify-center shrink-0">
+          <svg width="20" height="20" fill="none" stroke="#7C5CFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/><path d="M9 14l2 2 4-4"/></svg>
+        </div>
+        <div><p class="text-[13px] font-semibold">Check Challans</p><p class="text-[11px] text-t-4 mt-1">Pending fines</p></div>
+      </button>
+      <button class="tap bg-base-3 rounded-card p-4 flex items-start gap-3 shadow-soft text-left">
+        <div class="w-10 h-10 rounded-[12px] bg-ok/[.08] flex items-center justify-center shrink-0">
+          <svg width="20" height="20" fill="none" stroke="#22C55E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+        <div><p class="text-[13px] font-semibold">Book Service</p><p class="text-[11px] text-t-4 mt-1">Pickup & drop</p></div>
+      </button>
+      <button class="tap bg-base-3 rounded-card p-4 flex items-start gap-3 shadow-soft text-left">
+        <div class="w-10 h-10 rounded-[12px] bg-v/[.08] flex items-center justify-center shrink-0">
+          <svg width="20" height="20" fill="none" stroke="#7C5CFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+        </div>
+        <div><p class="text-[13px] font-semibold">Talk to Doctor</p><p class="text-[11px] text-t-4 mt-1">ACKO Spring</p></div>
+      </button>
+      <button class="tap bg-base-3 rounded-card p-4 flex items-start gap-3 shadow-soft text-left">
+        <div class="w-10 h-10 rounded-[12px] bg-warn/[.08] flex items-center justify-center shrink-0">
+          <svg width="20" height="20" fill="none" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><path d="M1 10h22"/></svg>
+        </div>
+        <div><p class="text-[13px] font-semibold">Recharge FASTag</p><p class="text-[11px] text-t-4 mt-1">Balance ₹842</p></div>
+      </button>
+    </div>
+  </section>
+
+
+  <!-- ============================================
+       6 · DOCUMENT VAULT
+       ============================================ -->
+  <div class="px-5 mt-8 mb-4">
+    <h3 class="text-[16px] font-bold tracking-tight fade-in d7">Document Vault</h3>
+  </div>
+  <section class="fade-in d7 px-5 pb-4">
+    <div class="bg-base-3 rounded-card shadow-card overflow-hidden">
+      <button class="tap w-full flex items-center justify-between p-5" onclick="toggleDocs()">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-[12px] bg-white/[.04] flex items-center justify-center shrink-0">
+            <svg width="20" height="20" fill="none" stroke="#9CA3AF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          </div>
+          <div class="text-left">
+            <p class="text-[14px] font-semibold">Saved Documents</p>
+            <p class="text-[11.5px] text-t-3 mt-[2px]">5 documents · 1 expiring</p>
+          </div>
+        </div>
+        <svg class="chev" id="docChev" width="18" height="18" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="border-t border-white/[.04]"></div>
+      <div class="doc-list px-5" id="docList">
+        <div class="pt-4 space-y-0">
+          <!-- RC -->
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-[8px] bg-white/[.04] flex items-center justify-center">
+                <svg width="16" height="16" fill="none" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+              </div>
+              <div><p class="text-[12.5px] font-semibold text-t-1">Registration Certificate</p><p class="text-[10.5px] text-t-4 mt-[1px]">TS 09 AB 1234</p></div>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-[3px] rounded-pill bg-ok/10 text-ok">Verified</span>
+          </div>
+          <!-- DL -->
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-[8px] bg-white/[.04] flex items-center justify-center">
+                <svg width="16" height="16" fill="none" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h3M14 14h3"/></svg>
+              </div>
+              <div><p class="text-[12.5px] font-semibold text-t-1">Driving Licence</p><p class="text-[10.5px] text-t-4 mt-[1px]">Exp Nov 2026</p></div>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-[3px] rounded-pill bg-warn/10 text-warn">Expiring</span>
+          </div>
+          <!-- Passport -->
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-[8px] bg-white/[.04] flex items-center justify-center">
+                <svg width="16" height="16" fill="none" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18h10"/></svg>
+              </div>
+              <div><p class="text-[12.5px] font-semibold text-t-1">Passport</p><p class="text-[10.5px] text-t-4 mt-[1px]">Valid till 2033</p></div>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-[3px] rounded-pill bg-ok/10 text-ok">Verified</span>
+          </div>
+          <!-- Health Card -->
+          <div class="flex items-center justify-between py-3 border-b border-white/[.04]">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-[8px] bg-white/[.04] flex items-center justify-center">
+                <svg width="16" height="16" fill="none" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
+              </div>
+              <div><p class="text-[12.5px] font-semibold text-t-1">Health Card</p><p class="text-[10.5px] text-t-4 mt-[1px]">Not uploaded</p></div>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-[3px] rounded-pill bg-warn/10 text-warn">Add</span>
+          </div>
+          <!-- PUC -->
+          <div class="flex items-center justify-between py-3">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-[8px] bg-white/[.04] flex items-center justify-center">
+                <svg width="16" height="16" fill="none" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+              </div>
+              <div><p class="text-[12.5px] font-semibold text-t-1">PUC Certificate</p><p class="text-[10.5px] text-t-4 mt-[1px]">Valid till Aug 2026</p></div>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-[3px] rounded-pill bg-ok/10 text-ok">Verified</span>
+          </div>
+        </div>
+        <div class="pb-3"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+
+<!-- ============================================
+     SOS EMERGENCY SHEET
+     ============================================ -->
+<div class="sos-overlay" id="sosOverlay" onclick="closeSOS()"></div>
+<div class="sos-sheet" id="sosSheet">
+  <div class="rounded-t-[24px] overflow-hidden" style="background:linear-gradient(180deg, #1C1015 0%, #13111A 40%, #0F1119 100%)">
+
+    <!-- Handle -->
+    <div class="flex justify-center pt-3 pb-1">
+      <div class="w-10 h-[4px] rounded-full bg-white/[.12]"></div>
+    </div>
+
+    <!-- Header -->
+    <div class="px-6 pt-3 pb-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-3 h-3 rounded-full bg-red-500 sos-breathe"></div>
+            <p class="text-[10px] font-bold tracking-[.12em] uppercase text-red-400/80">Emergency SOS</p>
+          </div>
+          <h2 class="text-[22px] font-bold tracking-tight leading-tight text-white">Need help?</h2>
+          <p class="text-[13px] text-t-3 mt-1">One tap to connect with emergency services</p>
+        </div>
+        <button onclick="closeSOS()" class="tap w-9 h-9 rounded-full bg-white/[.06] flex items-center justify-center shrink-0">
+          <svg width="16" height="16" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Location strip -->
+      <div class="flex items-center gap-2 mt-4 px-3 py-[8px] bg-white/[.04] rounded-[12px] border border-white/[.04]">
+        <div class="w-[6px] h-[6px] rounded-full bg-ok animate-pulse"></div>
+        <p class="text-[11px] text-t-3">Location sharing · <span class="text-ok font-medium">Active</span></p>
+        <p class="text-[11px] text-t-4 ml-auto">Hyderabad, TS</p>
+      </div>
+    </div>
+
+    <!-- Primary Actions -->
+    <div class="px-6 pb-3">
+      <p class="text-[10px] font-semibold tracking-[.1em] uppercase text-t-4 mb-3">Immediate Help</p>
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Call Ambulance -->
+        <button class="sos-action-btn sos-item-enter si1 flex flex-col items-start p-4 rounded-[16px] border border-red-500/[.12]"
+                style="background:linear-gradient(145deg, rgba(239,68,68,.08), rgba(239,68,68,.02))">
+          <div class="w-10 h-10 rounded-[12px] bg-red-500/[.12] flex items-center justify-center mb-3">
+            <svg width="20" height="20" fill="none" stroke="#EF4444" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M7 17h10M5 13h14M7 9l2-4h6l2 4"/><rect x="3" y="9" width="18" height="8" rx="2"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/><path d="M12 9v4M10 11h4"/></svg>
+          </div>
+          <p class="text-[13px] font-semibold text-white">Call Ambulance</p>
+          <p class="text-[11px] text-t-4 mt-[2px]">Dial 102</p>
+        </button>
+
+        <!-- Call Police -->
+        <button class="sos-action-btn sos-item-enter si2 flex flex-col items-start p-4 rounded-[16px] border border-blue-500/[.12]"
+                style="background:linear-gradient(145deg, rgba(59,130,246,.08), rgba(59,130,246,.02))">
+          <div class="w-10 h-10 rounded-[12px] bg-blue-500/[.12] flex items-center justify-center mb-3">
+            <svg width="20" height="20" fill="none" stroke="#3B82F6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
+          </div>
+          <p class="text-[13px] font-semibold text-white">Call Police</p>
+          <p class="text-[11px] text-t-4 mt-[2px]">Dial 100</p>
+        </button>
+
+        <!-- Medical Emergency -->
+        <button class="sos-action-btn sos-item-enter si3 flex flex-col items-start p-4 rounded-[16px] border border-emerald-500/[.12]"
+                style="background:linear-gradient(145deg, rgba(16,185,129,.08), rgba(16,185,129,.02))">
+          <div class="w-10 h-10 rounded-[12px] bg-emerald-500/[.12] flex items-center justify-center mb-3">
+            <svg width="20" height="20" fill="none" stroke="#10B981" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <p class="text-[13px] font-semibold text-white">Medical Help</p>
+          <p class="text-[11px] text-t-4 mt-[2px]">Nearest hospital</p>
+        </button>
+
+        <!-- Fire Emergency -->
+        <button class="sos-action-btn sos-item-enter si4 flex flex-col items-start p-4 rounded-[16px] border border-orange-500/[.12]"
+                style="background:linear-gradient(145deg, rgba(249,115,22,.08), rgba(249,115,22,.02))">
+          <div class="w-10 h-10 rounded-[12px] bg-orange-500/[.12] flex items-center justify-center mb-3">
+            <svg width="20" height="20" fill="none" stroke="#F97316" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 2c0 4-4 6-4 10a4 4 0 108 0c0-4-4-6-4-10z"/><path d="M12 18a2 2 0 01-2-2c0-2 2-3 2-3s2 1 2 3a2 2 0 01-2 2z"/></svg>
+          </div>
+          <p class="text-[13px] font-semibold text-white">Fire Emergency</p>
+          <p class="text-[11px] text-t-4 mt-[2px]">Dial 101</p>
+        </button>
+      </div>
+    </div>
+
+    <!-- ACKO Services -->
+    <div class="px-6 pt-4 pb-3">
+      <p class="text-[10px] font-semibold tracking-[.1em] uppercase text-t-4 mb-3">ACKO Services</p>
+      <div class="space-y-[10px]">
+
+        <!-- Roadside Assistance -->
+        <button class="sos-action-btn sos-item-enter si5 w-full flex items-center gap-4 p-4 rounded-[16px] bg-white/[.03] border border-white/[.05] text-left">
+          <div class="w-10 h-10 rounded-[12px] bg-v/[.1] flex items-center justify-center shrink-0">
+            <svg width="20" height="20" fill="none" stroke="#7C5CFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[13px] font-semibold text-white">Roadside Assistance</p>
+            <p class="text-[11px] text-t-4 mt-[1px]">Tow truck, flat tyre, battery jump</p>
+          </div>
+          <svg width="16" height="16" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+
+        <!-- File Instant Claim -->
+        <button class="sos-action-btn sos-item-enter si6 w-full flex items-center gap-4 p-4 rounded-[16px] bg-white/[.03] border border-white/[.05] text-left">
+          <div class="w-10 h-10 rounded-[12px] bg-warn/[.1] flex items-center justify-center shrink-0">
+            <svg width="20" height="20" fill="none" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[13px] font-semibold text-white">File Instant Claim</p>
+            <p class="text-[11px] text-t-4 mt-[1px]">Report accident & start claim process</p>
+          </div>
+          <svg width="16" height="16" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+
+        <!-- Share Live Location -->
+        <button class="sos-action-btn sos-item-enter si7 w-full flex items-center gap-4 p-4 rounded-[16px] bg-white/[.03] border border-white/[.05] text-left">
+          <div class="w-10 h-10 rounded-[12px] bg-ok/[.1] flex items-center justify-center shrink-0">
+            <svg width="20" height="20" fill="none" stroke="#22C55E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[13px] font-semibold text-white">Share Live Location</p>
+            <p class="text-[11px] text-t-4 mt-[1px]">Send your location to emergency contacts</p>
+          </div>
+          <svg width="16" height="16" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Emergency Contacts -->
+    <div class="px-6 pt-3 pb-6">
+      <div class="flex items-center justify-between mb-3">
+        <p class="text-[10px] font-semibold tracking-[.1em] uppercase text-t-4">Emergency Contacts</p>
+        <button class="text-[11px] font-semibold text-v">Edit</button>
+      </div>
+      <div class="flex gap-3">
+        <div class="flex items-center gap-[10px] flex-1 p-3 rounded-[12px] bg-white/[.03] border border-white/[.04]">
+          <div class="w-8 h-8 rounded-full bg-base-4 flex items-center justify-center text-[11px] font-semibold text-t-3 shrink-0">SP</div>
+          <div class="min-w-0">
+            <p class="text-[12px] font-semibold text-t-1 truncate">Spouse</p>
+            <p class="text-[10px] text-t-4">Primary</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-[10px] flex-1 p-3 rounded-[12px] bg-white/[.03] border border-white/[.04]">
+          <div class="w-8 h-8 rounded-full bg-base-4 flex items-center justify-center text-[11px] font-semibold text-t-3 shrink-0">PA</div>
+          <div class="min-w-0">
+            <p class="text-[12px] font-semibold text-t-1 truncate">Parent</p>
+            <p class="text-[10px] text-t-4">Secondary</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Safe area bottom padding -->
+    <div class="h-[env(safe-area-inset-bottom,0px)]"></div>
+  </div>
+</div>
+
+<!-- ============================================
+     BOTTOM NAV
+     ============================================ -->
+<nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-base-2/90 backdrop-blur-xl border-t border-white/[.04] flex justify-around py-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] z-50">
+  <button class="tap flex flex-col items-center gap-1 px-4 py-1">
+    <svg width="22" height="22" fill="none" stroke="#7C5CFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    <span class="text-[10px] font-semibold text-v">Shield</span>
+  </button>
+  <button class="tap flex flex-col items-center gap-1 px-4 py-1">
+    <svg width="22" height="22" fill="none" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/><path d="M14 2v6h6"/></svg>
+    <span class="text-[10px] font-medium text-t-4">Policies</span>
+  </button>
+  <button class="tap flex flex-col items-center gap-1 px-4 py-1">
+    <svg width="22" height="22" fill="none" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    <span class="text-[10px] font-medium text-t-4">Claims</span>
+  </button>
+  <button class="tap flex flex-col items-center gap-1 px-4 py-1">
+    <svg width="22" height="22" fill="none" stroke="#6B7280" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+    <span class="text-[10px] font-medium text-t-4">Support</span>
+  </button>
+</nav>
+
+<script>
+function toggleZone(id) {
+  const body = document.getElementById(id + 'Body');
+  const chev = document.getElementById(id + 'Chev');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+function toggleDocs() {
+  document.getElementById('docList').classList.toggle('open');
+  document.getElementById('docChev').classList.toggle('open');
+}
+
+function openSOS() {
+  document.getElementById('sosOverlay').classList.add('open');
+  document.getElementById('sosSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSOS() {
+  document.getElementById('sosSheet').classList.remove('open');
+  document.getElementById('sosOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+</script>
+</body>
+</html>
